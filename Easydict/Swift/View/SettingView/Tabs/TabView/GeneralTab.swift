@@ -51,14 +51,24 @@ struct GeneralTab: View {
 
             Section {
                 Picker(
-                    "setting.general.chatgpt_web.double_copy_target",
-                    selection: $doubleCopyOpensChatGPTWeb
+                    "setting.general.double_copy_mode",
+                    selection: doubleCopyModeSelection
                 ) {
-                    Text("setting.general.chatgpt_web.double_copy_target.popup")
-                        .tag(false)
-                    Text("setting.general.chatgpt_web.double_copy_target.chatgpt_web")
-                        .tag(true)
+                    if modeStore.currentMode == nil {
+                        Text("quick_translate.mode.custom")
+                            .tag(nil as QuickTranslateMode?)
+                    }
+                    ForEach(QuickTranslateMode.allCases) { mode in
+                        Text(mode.titleKey)
+                            .tag(Optional(mode))
+                    }
                 }
+            } footer: {
+                Text("setting.general.double_copy_mode.description")
+                    .font(.footnote)
+            }
+
+            Section {
                 Toggle(isOn: $chatGPTWebTemporaryChat) {
                     Text("setting.general.chatgpt_web.temporary_chat")
                 }
@@ -139,14 +149,25 @@ struct GeneralTab: View {
     // App setting
     @EnvironmentObject private var languageState: LanguageState
 
+    @ObservedObject private var modeStore = QuickTranslateModeStore.shared
+
     @Default(.appearanceType) private var appearanceType
     @Default(.selectedMenuBarIcon) private var selectedMenuBarIcon
     @Default(.fontSizeOptionIndex) private var fontSizeOptionIndex
     @Default(.enableMarkdownRendering) private var enableMarkdownRendering
     @Default(.quickTranslateAlignmentEnabled) private var quickTranslateAlignmentEnabled
-    @Default(.doubleCopyOpensChatGPTWeb) private var doubleCopyOpensChatGPTWeb
     @Default(.chatGPTWebTemporaryChat) private var chatGPTWebTemporaryChat
     @Default(.chatGPTWebCompactDisplay) private var chatGPTWebCompactDisplay
+
+    private var doubleCopyModeSelection: Binding<QuickTranslateMode?> {
+        Binding(
+            get: { modeStore.currentMode },
+            set: { newMode in
+                guard let newMode else { return }
+                modeStore.select(newMode)
+            }
+        )
+    }
 }
 
 #Preview {

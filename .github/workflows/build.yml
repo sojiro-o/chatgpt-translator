@@ -115,6 +115,8 @@ jobs:
             -only-testing:EasydictTests/DoubleCopyDetectorTests \
             -only-testing:EasydictTests/QTSourceChunkerTests \
             -only-testing:EasydictTests/QTAlignmentParserTests \
+            -only-testing:EasydictTests/QuickTranslateModeTests \
+            -only-testing:EasydictTests/ChatGPTWebSignInURLTests \
             $COMMON_SETTINGS \
             > "$LOG_DIR/test.log" 2>&1 || {
               echo "::group::Errors and failures"

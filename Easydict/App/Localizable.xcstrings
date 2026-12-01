@@ -26701,19 +26701,36 @@
         }
       }
     },
-    "menu.double_copy_open_chatgpt_web" : {
+    "menu.restart_chatgpt_web_sign_in" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open ChatGPT with ⌘C Twice"
+            "value" : "Restart ChatGPT Window Sign-In…"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⌘C 2回で ChatGPT を開く"
+            "value" : "ChatGPT ウィンドウのログインをやり直す…"
+          }
+        }
+      }
+    },
+    "menu.double_copy_mode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘C Twice Mode"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘C 2回のモード"
           }
         }
       }
@@ -26854,53 +26871,257 @@
         }
       }
     },
-    "setting.general.chatgpt_web.double_copy_target" : {
+    "quick_translate.chatgpt_web.header.restart_sign_in" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open with ⌘C twice"
+            "value" : "Restart Sign-In"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⌘C 2回で開くもの"
+            "value" : "ログインし直す"
           }
         }
       }
     },
-    "setting.general.chatgpt_web.double_copy_target.popup" : {
+    "quick_translate.chatgpt_web.header.restart_sign_in.tooltip" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Translation popup"
+            "value" : "Clear this window's ChatGPT login data and reopen the sign-in page"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "翻訳ポップアップ"
+            "value" : "このウィンドウの ChatGPT ログイン情報を消して、ログイン画面を開き直します"
           }
         }
       }
     },
-    "setting.general.chatgpt_web.double_copy_target.chatgpt_web" : {
+    "quick_translate.chatgpt_web.sign_in_in_progress_notice" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ChatGPT window"
+            "value" : "Sign-in is in progress. Press ⌘C twice again after signing in."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ログイン中です。ログインが終わってから、もう一度 ⌘C 2回 を押してください"
+          }
+        }
+      }
+    },
+    "quick_translate.chatgpt_web.restart_sign_in.confirm.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart ChatGPT Sign-In?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ChatGPT のログインをやり直しますか？"
+          }
+        }
+      }
+    },
+    "quick_translate.chatgpt_web.restart_sign_in.confirm.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This clears the ChatGPT login data stored in this window and reopens the sign-in page. Your regular browser's login will not be affected."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このウィンドウに保存されている ChatGPT のログイン情報を消して、ログイン画面を開き直します。普段のブラウザのログインには影響しません。"
+          }
+        }
+      }
+    },
+    "quick_translate.chatgpt_web.restart_sign_in.confirm.action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "やり直す"
+          }
+        }
+      }
+    },
+    "quick_translate.chatgpt_web.restart_sign_in.confirm.cancel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャンセル"
+          }
+        }
+      }
+    },
+    "quick_translate.mode.codex" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translate with ChatGPT"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ChatGPT で翻訳"
+          }
+        }
+      }
+    },
+    "quick_translate.mode.apple_translation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Translation"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 翻訳"
+          }
+        }
+      }
+    },
+    "quick_translate.mode.apple_intelligence" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence"
+          }
+        }
+      }
+    },
+    "quick_translate.mode.compare_all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compare All 3"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3つを並べて比較"
+          }
+        }
+      }
+    },
+    "quick_translate.mode.chatgpt_web" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ChatGPT Window"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "ChatGPT ウィンドウ"
+          }
+        }
+      }
+    },
+    "quick_translate.mode.custom" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom (per Services settings)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カスタム（サービス設定のとおり）"
+          }
+        }
+      }
+    },
+    "setting.general.double_copy_mode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘C twice mode"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘C 2回のモード"
+          }
+        }
+      }
+    },
+    "setting.general.double_copy_mode.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Translation requires macOS 15 or later; Apple Intelligence requires macOS 26 or later on a supported Mac. Both run on device."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 翻訳は macOS 15 以降、Apple Intelligence は macOS 26 以降の対応 Mac で使えます。どちらも端末内で処理します。"
           }
         }
       }

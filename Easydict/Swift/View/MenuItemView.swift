@@ -6,7 +6,6 @@
 //  Copyright © 2023 izual. All rights reserved.
 //
 
-import Defaults
 import SettingsAccess
 import SFSafeSymbols
 import SwiftUI
@@ -27,7 +26,8 @@ struct MenuItemView: View {
 
             pasteboardTranslateItem.keyboardShortcut(.pasteboardTranslate)
             openChatGPTWebItem
-            doubleCopyChatGPTWebToggleItem
+            restartChatGPTWebSignInItem
+            quickTranslateModeMenuItem
 
             Divider()
 
@@ -50,7 +50,7 @@ struct MenuItemView: View {
     @State private var currentVersion =
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
 
-    @Default(.doubleCopyOpensChatGPTWeb) private var doubleCopyOpensChatGPTWeb
+    @ObservedObject private var modeStore = QuickTranslateModeStore.shared
 
     private var versionString: String {
         "QuickTranslate \(currentVersion)"
@@ -67,8 +67,33 @@ struct MenuItemView: View {
         }
     }
 
-    @ViewBuilder private var doubleCopyChatGPTWebToggleItem: some View {
-        Toggle("menu.double_copy_open_chatgpt_web", isOn: $doubleCopyOpensChatGPTWeb)
+    @ViewBuilder private var restartChatGPTWebSignInItem: some View {
+        Button("menu.restart_chatgpt_web_sign_in") {
+            logInfo("Restart ChatGPT Web Sign-In")
+            ChatGPTWebPanelController.shared.restartSignIn()
+        }
+    }
+
+    @ViewBuilder private var quickTranslateModeMenuItem: some View {
+        Menu("menu.double_copy_mode") {
+            if modeStore.currentMode == nil {
+                Button("quick_translate.mode.custom") {}
+                    .disabled(true)
+                Divider()
+            }
+            ForEach(QuickTranslateMode.allCases) { mode in
+                Toggle(
+                    mode.titleKey,
+                    isOn: Binding(
+                        get: { modeStore.currentMode == mode },
+                        set: { isOn in
+                            guard isOn else { return }
+                            modeStore.select(mode)
+                        }
+                    )
+                )
+            }
+        }
     }
 
     // MARK: - Other Items

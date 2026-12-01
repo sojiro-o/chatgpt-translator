@@ -35,6 +35,32 @@ final class ChatGPTWebPanelController: NSObject, NSWindowDelegate, WKNavigationD
     /// Maximum character length of the full encoded URL before falling back to manual paste.
     static let maxEncodedURLCharacterCount = 6000
 
+    /// Returns `true` when `url` belongs to OpenAI / ChatGPT's HTTPS sign-in flow.
+    /// Uses only navigation URL metadata and never inspects page DOM or content.
+    static func isSignInURL(_ url: URL?) -> Bool {
+        guard let url,
+              url.scheme?.lowercased() == "https",
+              let host = url.host?.lowercased(),
+              !host.isEmpty
+        else {
+            return false
+        }
+
+        let signInDomains = ["auth.openai.com", "auth0.openai.com"]
+        if signInDomains.contains(where: { host == $0 || host.hasSuffix("." + $0) }) {
+            return true
+        }
+
+        if host == "chatgpt.com" || host == "www.chatgpt.com" {
+            let path = url.path.lowercased()
+            if path.hasPrefix("/auth/") || path.hasPrefix("/api/auth/") {
+                return true
+            }
+        }
+
+        return false
+    }
+
     /// Opens the ChatGPT window with the given English source text.
     @objc(showWithSourceText:)
     func show(sourceText: String) {
@@ -53,6 +79,14 @@ final class ChatGPTWebPanelController: NSObject, NSWindowDelegate, WKNavigationD
 
         cancelIdleDiscardTimer()
         let panel = ensurePanel()
+        if let existingWebView = webView, Self.isSignInURL(existingWebView.url) {
+            setNoticeMessage(
+                String(localized: "quick_translate.chatgpt_web.sign_in_in_progress_notice"),
+                isSignInNotice: true
+            )
+            bringPanelToFront(panel, webView: existingWebView)
+            return
+        }
         let webView = ensureWebView()
 
         if isFollowUpMode, webView.url != nil {
@@ -91,6 +125,10 @@ final class ChatGPTWebPanelController: NSObject, NSWindowDelegate, WKNavigationD
 
         cancelIdleDiscardTimer()
         let panel = ensurePanel()
+        if let existingWebView = webView, Self.isSignInURL(existingWebView.url) {
+            bringPanelToFront(panel, webView: existingWebView)
+            return
+        }
         let webView = ensureWebView()
 
         setNoticeMessage(nil)
@@ -99,6 +137,42 @@ final class ChatGPTWebPanelController: NSObject, NSWindowDelegate, WKNavigationD
         let useTemporaryChat = Defaults[.chatGPTWebTemporaryChat]
         if let url = Self.buildChatURL(prompt: nil, temporaryChat: useTemporaryChat) {
             webView.load(URLRequest(url: url))
+        }
+    }
+
+    /// Confirms with the user, clears the dedicated website data store,
+    /// and reloads ChatGPT's sign-in entry page.
+    @objc
+    func restartSignIn() {
+        if !Thread.isMainThread {
+            DispatchQueue.main.async { [weak self] in
+                self?.restartSignIn()
+            }
+            return
+        }
+
+        cancelIdleDiscardTimer()
+        let panel = ensurePanel()
+        let webView = ensureWebView()
+        bringPanelToFront(panel, webView: webView)
+
+        guard panel.attachedSheet == nil else {
+            return
+        }
+
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = String(localized: "quick_translate.chatgpt_web.restart_sign_in.confirm.title")
+        alert.informativeText = String(localized: "quick_translate.chatgpt_web.restart_sign_in.confirm.message")
+        alert.addButton(withTitle: String(localized: "quick_translate.chatgpt_web.restart_sign_in.confirm.action"))
+        alert.addButton(withTitle: String(localized: "quick_translate.chatgpt_web.restart_sign_in.confirm.cancel"))
+
+        activeModalCount += 1
+        alert.beginSheetModal(for: panel) { [weak self] response in
+            guard let self else { return }
+            self.activeModalCount = max(0, self.activeModalCount - 1)
+            guard response == .alertFirstButtonReturn else { return }
+            self.performRestartSignIn()
         }
     }
 
@@ -144,6 +218,7 @@ final class ChatGPTWebPanelController: NSObject, NSWindowDelegate, WKNavigationD
         _ = notification
         guard let panel else { return }
         if isPinned
+            || Self.isSignInURL(webView?.url)
             || activeModalCount > 0
             || panel.attachedSheet != nil
             || !panel.sheets.isEmpty
@@ -176,7 +251,6 @@ final class ChatGPTWebPanelController: NSObject, NSWindowDelegate, WKNavigationD
         decidePolicyFor navigationAction: WKNavigationAction,
         decisionHandler: @escaping (WKNavigationActionPolicy) -> ()
     ) {
-        _ = webView
         guard let url = navigationAction.request.url else {
             decisionHandler(.cancel)
             return
@@ -193,10 +267,18 @@ final class ChatGPTWebPanelController: NSObject, NSWindowDelegate, WKNavigationD
             return
         }
 
-        // Links with target="_blank" (targetFrame == nil) open in the user's default browser.
+        // Links with target="_blank" (targetFrame == nil) open in the user's default browser,
+        // except sign-in URLs which stay in the same WebView so the auth session is preserved.
         guard let targetFrame = navigationAction.targetFrame else {
-            NSWorkspace.shared.open(url)
             decisionHandler(.cancel)
+            if Self.isSignInURL(url) {
+                let request = navigationAction.request
+                DispatchQueue.main.async { [weak webView] in
+                    webView?.load(request)
+                }
+            } else {
+                NSWorkspace.shared.open(url)
+            }
             return
         }
 
@@ -218,11 +300,13 @@ final class ChatGPTWebPanelController: NSObject, NSWindowDelegate, WKNavigationD
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         _ = navigation
         updateLoadingIndicator(isLoading: webView.isLoading)
+        updateSignInUI(for: webView.url)
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         _ = navigation
         updateLoadingIndicator(isLoading: webView.isLoading)
+        updateSignInUI(for: webView.url)
     }
 
     func webView(
@@ -254,13 +338,18 @@ final class ChatGPTWebPanelController: NSObject, NSWindowDelegate, WKNavigationD
         windowFeatures: WKWindowFeatures
     )
         -> WKWebView? {
-        _ = webView
         _ = configuration
         _ = windowFeatures
-        if let url = navigationAction.request.url,
-           let scheme = url.scheme?.lowercased(),
-           scheme == "https" || scheme == "http" {
-            NSWorkspace.shared.open(url)
+        if let url = navigationAction.request.url {
+            if Self.isSignInURL(url) {
+                let request = navigationAction.request
+                DispatchQueue.main.async { [weak webView] in
+                    webView?.load(request)
+                }
+            } else if let scheme = url.scheme?.lowercased(),
+                      scheme == "https" || scheme == "http" {
+                NSWorkspace.shared.open(url)
+            }
         }
         return nil
     }
@@ -406,6 +495,8 @@ final class ChatGPTWebPanelController: NSObject, NSWindowDelegate, WKNavigationD
     })();
     """
 
+    private static let signInEntryURL = URL(string: "https://chatgpt.com/auth/login")
+
     private var panel: ChatGPTWebPanel?
     private var webViewContainer: NSView?
     private var webView: WKWebView?
@@ -413,13 +504,16 @@ final class ChatGPTWebPanelController: NSObject, NSWindowDelegate, WKNavigationD
     private var noticeContainerView: NSView?
     private var noticeLabel: NSTextField?
     private var followUpButton: ChatGPTHeaderButton?
+    private var restartSignInButton: ChatGPTHeaderButton?
     private var pinButton: ChatGPTHeaderButton?
 
     private var isFollowUpMode = false
     private var isPinned = false
+    private var isShowingSignInNotice = false
     private var activeModalCount = 0
     private var idleDiscardTimer: Timer?
     private var webViewLoadingCancellable: AnyCancellable?
+    private var webViewURLCancellable: AnyCancellable?
     private var defaultsCancellables: Set<AnyCancellable> = []
     private weak var previousFrontmostApp: NSRunningApplication?
 
@@ -578,6 +672,7 @@ final class ChatGPTWebPanelController: NSObject, NSWindowDelegate, WKNavigationD
         webViewContainer = webContainer
         panel = createdPanel
         updateHeaderToggleButtons()
+        updateSignInUI(for: webView?.url)
         return createdPanel
     }
 
@@ -616,6 +711,16 @@ final class ChatGPTWebPanelController: NSObject, NSWindowDelegate, WKNavigationD
         }
         followUpButton = followUpBtn
 
+        let restartSignInBtn = ChatGPTHeaderButton(
+            title: String(localized: "quick_translate.chatgpt_web.header.restart_sign_in")
+        )
+        restartSignInBtn.toolTip = String(localized: "quick_translate.chatgpt_web.header.restart_sign_in.tooltip")
+        restartSignInBtn.isHidden = true
+        restartSignInBtn.onClick = { [weak self] in
+            self?.restartSignIn()
+        }
+        restartSignInButton = restartSignInBtn
+
         let pinBtn = ChatGPTHeaderButton(
             title: String(localized: "quick_translate.chatgpt_web.header.pin")
         )
@@ -633,7 +738,7 @@ final class ChatGPTWebPanelController: NSObject, NSWindowDelegate, WKNavigationD
             self?.closePanel()
         }
 
-        let buttonStack = NSStackView(views: [newChatBtn, followUpBtn, pinBtn, closeBtn])
+        let buttonStack = NSStackView(views: [newChatBtn, followUpBtn, restartSignInBtn, pinBtn, closeBtn])
         buttonStack.orientation = .horizontal
         buttonStack.alignment = .centerY
         buttonStack.spacing = 4
@@ -726,8 +831,47 @@ final class ChatGPTWebPanelController: NSObject, NSWindowDelegate, WKNavigationD
                 self?.updateLoadingIndicator(isLoading: isLoading)
             }
 
+        webViewURLCancellable = createdWebView.publisher(for: \.url)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] url in
+                self?.updateSignInUI(for: url)
+            }
+
         webView = createdWebView
         return createdWebView
+    }
+
+    private func bringPanelToFront(_ panel: ChatGPTWebPanel, webView: WKWebView) {
+        if !panel.isVisible {
+            presentPanel(panel, webView: webView)
+        } else {
+            recordFrontmostApplicationBeforeActivation()
+            NSApp.activate(ignoringOtherApps: true)
+            panel.makeKeyAndOrderFront(nil)
+            panel.makeFirstResponder(webView)
+        }
+    }
+
+    private func performRestartSignIn() {
+        cancelIdleDiscardTimer()
+        let dataStore = webView?.configuration.websiteDataStore ?? Self.makeWebsiteDataStore()
+        let allTypes = WKWebsiteDataStore.allWebsiteDataTypes()
+
+        webView?.stopLoading()
+        setNoticeMessage(nil)
+
+        dataStore.removeData(ofTypes: allTypes, modifiedSince: .distantPast) { [weak self] in
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                let panel = self.ensurePanel()
+                let webView = self.ensureWebView()
+                self.setNoticeMessage(nil)
+                self.bringPanelToFront(panel, webView: webView)
+                if let loginURL = Self.signInEntryURL {
+                    webView.load(URLRequest(url: loginURL))
+                }
+            }
+        }
     }
 
     private func presentPanel(_ panel: ChatGPTWebPanel, webView: WKWebView) {
@@ -864,6 +1008,15 @@ final class ChatGPTWebPanelController: NSObject, NSWindowDelegate, WKNavigationD
         pinButton?.isToggledOn = isPinned
     }
 
+    private func updateSignInUI(for url: URL?) {
+        let isSigningIn = Self.isSignInURL(url)
+        restartSignInButton?.isHidden = !isSigningIn
+        followUpButton?.isHidden = isSigningIn
+        if !isSigningIn, isShowingSignInNotice {
+            setNoticeMessage(nil)
+        }
+    }
+
     private func updateLoadingIndicator(isLoading: Bool) {
         if isLoading {
             loadingIndicator?.startAnimation(nil)
@@ -872,11 +1025,13 @@ final class ChatGPTWebPanelController: NSObject, NSWindowDelegate, WKNavigationD
         }
     }
 
-    private func setNoticeMessage(_ message: String?) {
+    private func setNoticeMessage(_ message: String?, isSignInNotice: Bool = false) {
         if let message, !message.isEmpty {
+            isShowingSignInNotice = isSignInNotice
             noticeLabel?.stringValue = message
             noticeContainerView?.isHidden = false
         } else {
+            isShowingSignInNotice = false
             noticeLabel?.stringValue = ""
             noticeContainerView?.isHidden = true
         }
@@ -932,7 +1087,10 @@ final class ChatGPTWebPanelController: NSObject, NSWindowDelegate, WKNavigationD
     private func discardWebView() {
         webViewLoadingCancellable?.cancel()
         webViewLoadingCancellable = nil
+        webViewURLCancellable?.cancel()
+        webViewURLCancellable = nil
         updateLoadingIndicator(isLoading: false)
+        updateSignInUI(for: nil)
 
         if let webView {
             webView.stopLoading()
